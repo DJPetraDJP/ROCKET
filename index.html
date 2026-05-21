@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>3D Virtual World - SpaceX Launch</title>
+  <style>
+    body { margin:0; overflow:hidden; background:#000; font-family:Arial; }
+    canvas { display:block; }
+    
+    #ui {
+      position: absolute;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+    }
+    
+    #launchBtn {
+      padding: 15px 40px;
+      font-size: 20px;
+      font-weight: bold;
+      color: white;
+      background: linear-gradient(#ff4444, #cc0000);
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 8px 0 #990000, 0 10px 20px rgba(0,0,0,0.5);
+      cursor: pointer;
+      transition: all 0.1s;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    
+    #launchBtn:active {
+      background: linear-gradient(#cc0000, #990000);
+      box-shadow: 0 4px 0 #660000, 0 6px 10px rgba(0,0,0,0.5);
+      transform: translateY(4px);
+    }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+</head>
+<body>
+
+  <div id="ui">
+    <button id="launchBtn">🚀 Launch Rocket</button>
+  </div>
+
+  <script>
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+    const renderer = new THREE.WebGLRenderer({ antialias: false });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    document.body.appendChild(renderer.domElement);
+
+    // Licht
+    scene.add(new THREE.AmbientLight(0x404040, 0.7));
+    const sun = new THREE.DirectionalLight(0xffffff, 0.9);
+    sun.position.set(10, 25, 15);
+    scene.add(sun);
+
+    // Sterne
+    const starsGeometry = new THREE.BufferGeometry();
+    const starsVertices = [];
+    for (let i = 0; i < 800; i++) {
+      starsVertices.push(THREE.MathUtils.randFloatSpread(200), THREE.MathUtils.randFloatSpread(200) + 30, THREE.MathUtils.randFloatSpread(200));
+    }
+    starsGeometry.setAttribute('position', new THREE.Float32BufferAttribute(starsVertices, 3));
+    scene.add(new THREE.Points(starsGeometry, new THREE.PointsMaterial({color: 0xffffff, size: 0.15})));
+
+    // Boden & Meer
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshPhongMaterial({ color: 0x2244aa, shininess: 5 }));
+    floor.rotation.x = -Math.PI / 2; floor.position.y = -0.05; scene.add(floor);
+    for (let i = -8; i <= 8; i++) {
+      const stripe = new THREE.Mesh(new THREE.PlaneGeometry(2, 120), new THREE.MeshPhongMaterial({ color: 0xff1493 }));
+      stripe.rotation.x = -Math.PI / 2; stripe.position.set(i * 7, 0.01, 0); scene.add(stripe);
+    }
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshPhongMaterial({ color: 0x003366, shininess: 10 }));
+    water.rotation.x = -Math.PI / 2; water.position.y = -0.1; scene.add(water);
+
+    // Plattform
+    const platform = new THREE.Mesh(new THREE.CylinderGeometry(8, 8, 0.8, 32), new THREE.MeshPhongMaterial({ color: 0x111111, shininess: 10 }));
+    platform.position.y = 0.4; scene.add(platform);
+
+    // Rakete
+    const rocketGroup = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.0, 12, 16), new THREE.MeshPhongMaterial({ color: 0xcccccc }));
+    body.position.y = 6; rocketGroup.add(body);
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(1.2, 3, 16), new THREE.MeshPhongMaterial({ color: 0xaaaaaa }));
+    nose.position.y = 13.5; rocketGroup.add(nose);
+    for (let i = 0; i < 4; i++) {
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.3, 2, 2.5), new THREE.MeshPhongMaterial({ color: 0x333333 }));
+      fin.rotation.y = i * Math.PI / 2;
+      fin.position.set(Math.cos(i * Math.PI / 2) * 1.8, 2, Math.sin(i * Math.PI / 2) * 1.8);
+      rocketGroup.add(fin);
+    }
+    scene.add(rocketGroup);
+
+    // Baum
+    const treeTrunk = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 4, 8), new THREE.MeshPhongMaterial({ color: 0x8B4513 }));
+    treeTrunk.position.set(-12, 2, -8); scene.add(treeTrunk);
+    const foliage = new THREE.Mesh(new THREE.SphereGeometry(3, 16, 16), new THREE.MeshPhongMaterial({ color: 0xff69b4 }));
+    foliage.position.set(-12, 5.5, -8); scene.add(foliage);
+
+    // === Vollständiger rosa-roter Roboter mit Tablett ===
+    const robot = new THREE.Group();
+    
+    // Körper
+    const robotBody = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.0, 1.1), new THREE.MeshPhongMaterial({ color: 0xff1493 }));
+    robotBody.position.y = 1.4; robot.add(robotBody);
+    
+    // Kopf
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.7, 16, 16), new THREE.MeshPhongMaterial({ color: 0xff69b4 }));
+    head.position.y = 3.3; robot.add(head);
+    
+    // Augen
+    const eyeMat = new THREE.MeshPhongMaterial({ color: 0x111111 });
+    const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 12), eyeMat);
+    leftEye.position.set(-0.25, 3.4, 0.55); robot.add(leftEye);
+    const rightEye = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 12), eyeMat);
+    rightEye.position.set(0.25, 3.4, 0.55); robot.add(rightEye);
+    
+    // Arme (halten das Tablett)
+    const armMat = new THREE.MeshPhongMaterial({ color: 0xff1493 });
+    const armLeft = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.4, 0.28), armMat);
+    armLeft.position.set(-0.85, 1.9, 0.4); armLeft.rotation.z = 0.7; robot.add(armLeft);
+    const armRight = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.4, 0.28), armMat);
+    armRight.position.set(0.85, 1.9, 0.4); armRight.rotation.z = -0.7; robot.add(armRight);
+    
+    // Rechteckiges Tablett
+    const tray = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.12, 1.4), new THREE.MeshPhongMaterial({ color: 0xeeeeee, shininess: 50 }));
+    tray.position.set(0, 2.15, 0.9); robot.add(tray);
+    
+    // Cocktailgläser
+    const glassColors = [0xff00ff, 0x00ffff, 0xffff00, 0xff8800];
+    for (let i = 0; i < 4; i++) {
+      const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.13, 0.8, 12), new THREE.MeshPhongMaterial({ color: glassColors[i], transparent: true, opacity: 0.7 }));
+      glass.position.set(-0.55 + i*0.37, 2.65, 0.9); robot.add(glass);
+      const drink = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 0.45, 12), new THREE.MeshPhongMaterial({ color: glassColors[i] }));
+      drink.position.set(-0.55 + i*0.37, 2.85, 0.9); robot.add(drink);
+    }
+    
+    // Räder
+    const wheelMat = new THREE.MeshPhongMaterial({ color: 0x222222 });
+    const wheels = [];
+    [[-0.65,0.45,0.65],[0.65,0.45,0.65],[-0.65,0.45,-0.65],[0.65,0.45,-0.65]].forEach(pos => {
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.28, 16), wheelMat);
+      w.rotation.z = Math.PI / 2; w.position.set(pos[0], pos[1], pos[2]); robot.add(w); wheels.push(w);
+    });
+
+    robot.position.set(5, 0, -6); scene.add(robot);
+
+    camera.position.set(0, 8, 22);
+
+    // Touch-Steuerung (Vorwärts durch Wischen)
+    let moveForward = false;
+    let touchStartY = 0;
+    renderer.domElement.addEventListener('touchstart', e => { touchStartY = e.touches[0].clientY; });
+    renderer.domElement.addEventListener('touchmove', e => {
+      const dy = e.touches[0].clientY - touchStartY;
+      moveForward = dy < -25;
+      touchStartY = e.touches[0].clientY;
+    });
+    renderer.domElement.addEventListener('touchend', () => { moveForward = false; });
+
+    // Raketen-Logik
+    let rocketState = 0;
+    let rocketVelocity = 0;
+
+    function launchRocket() {
+      if (rocketState !== 0) return;
+      rocketState = 1;
+      rocketVelocity = 0.15;
+      rocketGroup.position.y = 0;
+    }
+
+    document.getElementById('launchBtn').addEventListener('click', launchRocket);
+    setTimeout(launchRocket, 3500);
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const time = Date.now() / 1400;
+
+      // Roboter
+      robot.position.x = 5 + Math.sin(time * 0.4) * 10;
+      robot.position.z = -6 + Math.cos(time * 0.35) * 7;
+      robot.position.y = 0.05 + Math.abs(Math.sin(time * 3)) * 0.08;
+      wheels.forEach(w => { w.rotation.x = time * 3; });
+
+      // Rakete
+      if (rocketState === 1) {
+        rocketVelocity += 0.025;
+        rocketGroup.position.y += rocketVelocity;
+        if (rocketGroup.position.y > 70) { rocketState = 2; rocketVelocity = -2.8; }
+      } else if (rocketState === 2) {
+        rocketVelocity += 0.04;
+        rocketGroup.position.y += rocketVelocity;
+        if (rocketGroup.position.y <= 0.5) {
+          rocketGroup.position.y = 0;
+          rocketState = 0;
+          rocketVelocity = 0;
+        }
+      }
+
+      // Spieler
+      const dir = new THREE.Vector3(0, 0, moveForward ? -1 : 0).normalize();
+      camera.position.z += dir.z * 0.38;
+      camera.lookAt(camera.position.x * 0.15, 6, camera.position.z * 0.15);
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
